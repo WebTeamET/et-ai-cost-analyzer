@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI Cost &amp; Performance Analyzer: what we did not add, and why</title>
+<style>
+  @font-face { font-family: Inter; font-weight: 400 800; src: url("../public/fonts/inter-latin.woff2") format("woff2"); }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, Arial, sans-serif; color: #141414; font-size: 10.5pt; line-height: 1.5; }
+  h1, h2, h3, p { margin: 0; }
+  .head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 2px solid #eda800; }
+  .head img { width: 110px; }
+  .head small { color: #4b5058; text-align: right; font-size: 9pt; }
+  .label { margin-top: 20px; color: #8d6500; font-size: 8.5pt; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+  h1 { margin-top: 6px; font-size: 22pt; font-weight: 800; letter-spacing: -.03em; line-height: 1.15; }
+  h1 span, h2 span { color: #c08400; }
+  .lead { margin-top: 10px; color: #4b5058; font-size: 11pt; }
+  .summary { margin-top: 16px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .tile { padding: 12px 14px; border-radius: 10px; }
+  .tile b { display: block; font-size: 20pt; font-weight: 800; line-height: 1.1; }
+  .tile span { font-size: 9.5pt; font-weight: 600; }
+  .t-no { background: #fef2f2; color: #bf000f; } .t-later { background: #f0f1f4; color: #4b5058; } .t-part { background: #fff6dc; color: #8d6500; }
+  h2 { margin-top: 26px; font-size: 14.5pt; font-weight: 800; letter-spacing: -.02em; break-after: avoid; }
+  .sub { margin-top: 3px; color: #4b5058; font-size: 9.5pt; break-after: avoid; }
+  .item { margin-top: 10px; padding: 12px 14px; border: 1px solid #e7e3da; border-left-width: 4px; border-radius: 8px; break-inside: avoid; }
+  .item.no { border-left-color: #bf000f; } .item.later { border-left-color: #8a8f98; } .item.part { border-left-color: #eda800; }
+  .item h3 { font-size: 11pt; }
+  .item .from { margin-top: 1px; color: #8d6500; font-size: 8.5pt; font-weight: 600; }
+  .item p { margin-top: 6px; }
+  .item p b { font-weight: 700; }
+  .item .instead { margin-top: 6px; padding: 7px 10px; border-radius: 6px; background: #f5f6f8; font-size: 9.5pt; color: #4b5058; }
+  .foot { margin-top: 24px; padding-top: 10px; border-top: 1px solid #eceae4; color: #4b5058; font-size: 8.5pt; }
+</style>
+</head>
+<body>
+
+<div class="head">
+  <img src="../public/logo-dark.svg" alt="Encircle Technologies">
+  <small>Internal document<br>21 December 2026</small>
+</div>
+
+<p class="label">AI Cost &amp; Performance Analyzer</p>
+<h1>What we did not add from the plan, <span>and why</span></h1>
+<p class="lead">This lists only the points from the tool's plan document that are not in the tool, or only partly in it, with the reason for each. Everything else in the plan is built and working.</p>
+
+<div class="summary">
+  <div class="tile t-no"><b>1</b><span>Not possible</span></div>
+  <div class="tile t-later"><b>6</b><span>Left for later or replaced</span></div>
+  <div class="tile t-part"><b>9</b><span>Only partly possible</span></div>
+</div>
+
+<!-- Not possible -->
+<h2>1. Not possible</h2>
+<p class="sub">This can't be done in a safe way, whatever tool is used.</p>
+
+<div class="item no">
+  <h3>Connect the AI application</h3>
+  <p class="from">Plan, section 1, step 1</p>
+  <p><b>Why not:</b> to read usage straight from OpenAI or Anthropic, the client must give us their <b>organisation admin key</b>. That key controls their whole AI account. Asking a website visitor for it is a security risk, and most businesses will refuse. Also, these accounts only return <b>daily totals</b>. They have no response times and no single requests, so the slow-answer and repeated-question checks couldn't run anyway.</p>
+  <p class="instead"><b>Instead:</b> the tool takes a CSV or JSON file, and a "Don't know how to get this file?" guide explains how to get one, with a ready-made message to send to the client's developer.</p>
+</div>
+
+<!-- Later -->
+<h2>2. Left for later, or replaced</h2>
+<p class="sub">Possible, but not built now, by decision.</p>
+
+<div class="item later">
+  <h3>Lead step (name, work email, consent)</h3>
+  <p class="from">Plan, section 1, step 3</p>
+  <p><b>Why not now:</b> agreed to leave it out of the first version. The plan to add it (form, database table, consent checkboxes, spam check) is written in <i>docs/FUTURE-LEADS.md</i>.</p>
+</div>
+
+<div class="item later">
+  <h3>Email the report (Nodemailer)</h3>
+  <p class="from">Plan, sections 1 and 3</p>
+  <p><b>Why not now:</b> it needs the visitor's email, which comes with the lead step. The PDF is ready and can be attached when this is added.</p>
+</div>
+
+<div class="item later">
+  <h3>Postgres database and admin panel</h3>
+  <p class="from">Plan, section 3</p>
+  <p><b>Why not now:</b> they only store leads, reports and admin logins. With no lead step, there's nothing to store yet.</p>
+</div>
+
+<div class="item later">
+  <h3>AI summary (Claude, Gemini or OpenRouter)</h3>
+  <p class="from">Plan, section 3</p>
+  <p><b>Why not now:</b> all report text comes from fixed rules in code. That keeps every number exact, keeps the client's data in their browser and costs nothing to run. An AI summary can be added later. It would receive only the calculated totals. <b>Gemini's free tier is not recommended</b>, because Google can use free-tier data to improve its products.</p>
+</div>
+
+<div class="item later">
+  <h3>Docker Compose server</h3>
+  <p class="from">Plan, section 3</p>
+  <p><b>Replaced:</b> the tool is hosted on Vercel instead, as agreed. No server or database is needed for the current version.</p>
+</div>
+
+<div class="item later">
+  <h3>2-day timeline</h3>
+  <p class="from">Plan, section 4</p>
+  <p><b>Why not:</b> the full plan (upload, 7 checks, dashboard, PDF, leads, email, database, admin panel, AI summary) is more than 2 days of work for one developer. The current version is ready for testing. The "later" items above need extra time.</p>
+</div>
+
+<!-- Partly -->
+<h2>3. Only partly possible</h2>
+<p class="sub">These work, but only when the client's file has the right information, or only as an estimate.</p>
+
+<div class="item part">
+  <h3>Hotels: wrong room availability</h3>
+  <p class="from">Plan, section 2, business problems</p>
+  <p><b>What we can't:</b> prove an answer was wrong. A usage file records cost, speed and errors, not what the AI said or the real room availability.</p>
+  <p><b>What we do instead:</b> check 8, "Signs of wrong booking answers", looks for warning signs in four optional columns. Guests <b>asking again</b> within 90 seconds (<i>session_id</i>), <b>thumbs down</b> or low ratings (<i>feedback</i>), and few guests who <b>completed a booking</b> (<i>booked</i>). Each is compared with the rest of the app. The report says clearly that these are warning signs, not proof.</p>
+  <p class="instead"><b>Plus:</b> an "AI quality review" offer in the report. The Encircle team reviews 100 real chats against the booking system. This is a paid service and a sales lead.</p>
+</div>
+
+<div class="item part">
+  <h3>eCommerce: wrong product recommendations</h3>
+  <p class="from">Plan, section 2, business problems</p>
+  <p><b>What we can't:</b> prove a suggestion was wrong. The file doesn't hold the products the AI suggested, or the product list.</p>
+  <p><b>What we do instead:</b> check 8, "Signs of wrong product suggestions", uses the same warning signs. Shoppers asking again, thumbs down, and few shoppers who <b>clicked</b> (<i>clicked</i>) or <b>bought</b> (<i>purchased</i>) after the AI's answer.</p>
+  <p class="instead"><b>Plus:</b> the "AI quality review" offer, which checks 100 real chats against the product list.</p>
+</div>
+
+<div class="item part">
+  <h3>Hotels: failed reservations</h3>
+  <p class="from">Plan, section 2, business problems</p>
+  <p><b>What we do:</b> show that the booking part of the app fails more often, or is slower, than the rest. <b>What we can't:</b> confirm a reservation was actually lost. The file holds AI requests, not bookings.</p>
+</div>
+
+<div class="item part">
+  <h3>Slow responses and high latency</h3>
+  <p class="from">Plan, section 2, performance analysis</p>
+  <p><b>Needs:</b> a <i>latency_ms</i> (response time) column. The OpenAI and Anthropic dashboard downloads don't have it, so for those files this check shows "Not checked".</p>
+</div>
+
+<div class="item part">
+  <h3>Unnecessary (repeated) API calls</h3>
+  <p class="from">Plan, section 2, performance analysis</p>
+  <p><b>Needs:</b> a <i>prompt_hash</i> or question column. Only exact repeats are found. The same question in different words is not detected.</p>
+</div>
+
+<div class="item part">
+  <h3>Cost by API and type of use</h3>
+  <p class="from">Plan, section 2, cost breakdown</p>
+  <p><b>Needs:</b> a <i>feature</i> or <i>endpoint</i> column. Without it, the tool can't know which part of the app made each request, so it shows cost by AI model only.</p>
+</div>
+
+<div class="item part">
+  <h3>Expected performance gains</h3>
+  <p class="from">Plan, section 2, cost savings report</p>
+  <p><b>What we do:</b> explain the likely gain in words, for example "answers feel 2–3 times faster with streaming". <b>What we can't:</b> promise an exact number. Speed after a change depends on the provider and setup, and is only known after testing.</p>
+</div>
+
+<div class="item part">
+  <h3>Token usage analysis</h3>
+  <p class="from">Plan, section 2, AI usage analysis</p>
+  <p><b>What we do:</b> show spend, request counts and token sizes inside the report. <b>Not added yet:</b> a separate token-usage chart.</p>
+</div>
+
+<div class="item part">
+  <h3>A current price list</h3>
+  <p class="from">Plan, sections 3 and 5</p>
+  <p><b>What we do:</b> the price list is built and its date is shown in every report. <b>Still needed:</b> the prices are placeholders and must be checked against each provider's pricing page before launch.</p>
+</div>
+
+<p class="foot">Encircle Technologies · Internal document. Checked against the tool as built on 21 December 2026. Everything in the plan that is not listed here is built and working.</p>
+</body>
+</html>
