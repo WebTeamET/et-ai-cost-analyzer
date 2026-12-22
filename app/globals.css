@@ -7,7 +7,7 @@
   --ink: #141414;
   --muted: #4b5058;
   --line: #e7e3da;
-  --page: #f5f6f8;
+  --page: #f8f5ee; /* warm cream surface, as on encircle-ai.vercel.app */
   --gold: #eda800;
   --gold-deep: #c98a00;
   --gold-text: #8d6500;
@@ -36,6 +36,10 @@ img, svg { display: block; max-width: 100%; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 .gold { color: var(--gold); }
+/* Report titles: the highlighted words stay dark, with a gold → orange highlighter under them
+   (same as .ec-hl on the Website Health Checker report) */
+.card-title .gold { color: inherit; padding: 0 .04em; background: linear-gradient(90deg, rgba(249,178,51,.7), rgba(242,140,30,.7)) no-repeat 0 86% / 0% 30%; animation: hl-draw .9s .3s cubic-bezier(.65,0,.25,1) forwards; }
+@keyframes hl-draw { to { background-size: 100% 30%; } }
 .skip { position: fixed; top: 12px; left: 12px; z-index: 100; padding: 10px 16px; border-radius: 10px; background: var(--gold); transform: translateY(-200%); }
 .skip:focus { transform: none; }
 
@@ -131,12 +135,19 @@ img, svg { display: block; max-width: 100%; }
 
 /* Results */
 .results { max-width: 1308px; margin: 0 auto; padding: 0 24px 80px; display: grid; gap: 20px; scroll-margin-top: 110px; }
-.card { padding: 32px; border: 1px solid var(--line); border-radius: 24px; background: #fff; box-shadow: 0 14px 40px -28px rgba(20,20,20,.25); }
-.card.soft { background: #fbfaf7; box-shadow: none; }
-.card-title { font-size: 28px; font-weight: 800; letter-spacing: -.035em; line-height: 1.15; }
-.card-title.small { font-size: 20px; }
-.card-sub { margin-top: 6px; color: var(--muted); }
+.card { padding: 40px; border: 1px solid #ebe6da; border-radius: 28px; background: #fff; }
+@media (max-width: 640px) { .card { padding: 24px 20px; border-radius: 22px; } }
+/* Warm sections alternate with white ones down the report (same as the result card) */
+.card.soft, .card.warm { border-color: #f3dfa6; background: linear-gradient(180deg, #fffaf0, #fff 70%); }
+.card.soft { box-shadow: none; }
+.card-title { margin-top: 16px; color: #1f1d26; font-size: clamp(1.8rem, 1.3rem + 1.6vw, 2.75rem); font-weight: 800; letter-spacing: -.045em; line-height: 1.03; text-wrap: balance; }
+.card-title.small { font-size: clamp(1.35rem, 1.1rem + .8vw, 1.7rem); letter-spacing: -.03em; }
+.card-sub { margin-top: 12px; color: #5d5a6b; font-size: 16px; }
 .label { color: var(--gold-text); font-size: 13px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+/* "● ACTION PLAN" pill above each section title */
+.eyebrow { width: fit-content; display: inline-flex; align-items: center; gap: 7px; margin: 0; padding: 6.6px 12px 5.4px 10px; border: 1px solid #e6e0d2; border-radius: 999px; background: #fff; color: #5d5a6b; font-size: 11.5px; font-weight: 600; line-height: 1; letter-spacing: .1em; text-transform: uppercase; }
+.eyebrow::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
+.card > .eyebrow + .card-title { margin-top: 16px; }
 
 /* 1. Answer card */
 .answer { border-color: #f3dfa6; background: linear-gradient(180deg, #fffaf0, #fff 60%); }
@@ -172,7 +183,7 @@ img, svg { display: block; max-width: 100%; }
 .cat summary::-webkit-details-marker { display: none; }
 .cat summary::after { content: "+"; font-size: 22px; color: var(--muted); text-align: center; }
 .cat[open] summary::after { content: "–"; }
-.cat-icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: var(--page); font-size: 20px; }
+.cat-icon { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid #f3dfa6; border-radius: 12px; background: #fffaf0; font-size: 20px; }
 .cat-name b { display: block; font-size: 16px; }
 .cat-name small { display: block; color: var(--muted); font-size: 14px; }
 .chip { padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; }
@@ -292,23 +303,10 @@ img, svg { display: block; max-width: 100%; }
 }
 
 /* Home (commerce-ready layout) */
-/* Headline highlight: same as encircle-ai.vercel.app (v3.css .v5h-title em).
-   Gold → orange → coral gradient text that slowly drifts, plus a highlighter
-   stroke that draws in under the words once. */
-.gold-deep {
-  color: transparent;
-  padding: 0 .06em;
-  background:
-    linear-gradient(100deg, #eda800, #f28c1e 35%, #e8613c 60%, #eda800) 0 0 / 220% 100%,
-    linear-gradient(90deg, rgba(249,178,51,.35), rgba(242,140,30,.35)) no-repeat 0 88% / 0% 30%;
-  -webkit-background-clip: text, border-box;
-  background-clip: text, border-box;
-  animation: gold-drift 6s 1.4s ease-in-out infinite alternate, gold-mark .9s 1.3s cubic-bezier(.65,0,.25,1) forwards;
-}
-@keyframes gold-drift { from { background-position: 0 0, 0 88%; } to { background-position: 100% 0, 0 88%; } }
-@keyframes gold-mark { to { background-size: 220% 100%, 100% 30%; } }
+/* Hero headline highlight: plain theme gold, same as .ec-gold on the Website Health Checker home */
+.gold-deep { color: var(--gold); }
 @media (prefers-reduced-motion: reduce) {
-  .gold-deep { animation: none; background-size: 220% 100%, 100% 30%; }
+  .card-title .gold, .intro-title .mark { animation: none; background-size: 100% 30%; }
 }
 .biz-pick { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
 .hero-links { margin-top: 18px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; }
@@ -421,7 +419,8 @@ ol.guide-list li::before { content: counter(step); flex: none; display: grid; pl
 .intro-badge em { margin-left: 4px; padding: 2px 8px; border-radius: 999px; background: var(--gold-wash); color: var(--gold-text); font-style: normal; letter-spacing: .04em; text-transform: none; }
 .intro-title { margin-top: 16px; font-size: clamp(34px, 4.4vw, 52px); font-weight: 800; line-height: 1.08; letter-spacing: -.045em; }
 /* gold highlight sweeps in under the title */
-.intro-title .mark { background: linear-gradient(transparent 62%, rgba(237,168,0,.55) 62%, rgba(237,168,0,.55) 90%, transparent 90%) no-repeat 0 0 / 0% 100%; animation: sweep .9s .35s cubic-bezier(.65,0,.25,1) forwards; }
+.intro-title .mark { background: linear-gradient(90deg, rgba(249,178,51,.7), rgba(242,140,30,.7)) no-repeat 0 86% / 0% 30%; animation: intro-mark .9s .35s cubic-bezier(.65,0,.25,1) forwards; }
+@keyframes intro-mark { to { background-size: 100% 30%; } }
 .intro-sub { margin-top: 12px; color: var(--muted); font-size: 17px; }
 .intro-chips { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
 .intro-chips li { padding: 6px 12px; border: 1px solid #f0d88e; border-radius: 999px; background: #fffaf0; font-size: 13px; font-weight: 600; }
@@ -452,7 +451,6 @@ ol.guide-list li::before { content: counter(step); flex: none; display: grid; pl
 .intro + .results { padding-top: 8px; }
 
 @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
-@keyframes sweep { to { background-size: 100% 100%; } }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(237,168,0,.5); } 100% { box-shadow: 0 0 0 10px rgba(237,168,0,0); } }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes pop { from { transform: scale(.4); } to { transform: scale(1); } }
@@ -463,7 +461,6 @@ ol.guide-list li::before { content: counter(step); flex: none; display: grid; pl
 }
 @media (prefers-reduced-motion: reduce) {
   .intro-copy, .intro-checks, .intro-badge i, .check-dot { animation: none !important; }
-  .intro-title .mark { animation: none; background-size: 100% 100%; }
 }
 @media print { .intro { display: none !important; } }
 @media (max-width: 720px) {
@@ -529,7 +526,7 @@ ol.guide-list li::before { content: counter(step); flex: none; display: grid; pl
 
 /* Spend over time */
 .trend-facts { margin-top: 18px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.trend-facts li { padding: 14px 16px; border-radius: 14px; background: var(--page); }
+.trend-facts li { padding: 14px 16px; border: 1px solid #f3dfa6; border-radius: 14px; background: linear-gradient(180deg, #fffaf0, #fff); }
 .trend-facts span { display: block; color: var(--muted); font-size: 13px; }
 .trend-facts b { display: block; margin-top: 2px; font-size: 18px; letter-spacing: -.01em; }
 .trend-facts .up b { color: var(--red); }

@@ -128,7 +128,7 @@ ${slices
 
 ${r.trend && r.byDay.length > 1 ? `<h2>Spend over <span class="gold">time</span></h2>
 <p class="sub">Average ${esc(money(r.trend.perDay, { ...view, per: 'month' }))} a day. Busiest day ${esc(new Date(r.trend.busiestDay + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }))} (${esc(money(r.trend.busiestCost, { ...view, per: 'month' }))}).${r.trend.change !== null ? ` From the first week to the last, spend went ${Math.abs(r.trend.change) < 0.05 ? 'about the same' : `${r.trend.change > 0 ? 'up' : 'down'} ${pct(Math.abs(r.trend.change))}`}.` : ''}</p>
-<div class="days">${(() => { const mx = Math.max(...r.byDay.map((d) => d.cost)) || 1; return r.byDay.map((d) => `<i style="height:${Math.max(2, (d.cost / mx) * 60).toFixed(1)}px;background:${d.day === r.trend!.busiestDay ? '#eda800' : '#141414'}"></i>`).join(''); })()}</div>` : ''}
+<div class="days">${(() => { const mx = Math.max(...r.byDay.map((d) => d.cost)) || 1; return r.byDay.map((d) => `<i style="height:${Math.max(2, (d.cost / mx) * 60).toFixed(1)}px;background:${d.day === r.trend!.busiestDay ? 'linear-gradient(#e8521c,#f9b233)' : 'linear-gradient(#f9cf6a,#fbe3a3)'}"></i>`).join(''); })()}</div>` : ''}
 
 <h2>Good to know</h2>
 <ul>${limitNotes(r.notes, r.priceListDate, view).map((n) => `<li>${esc(n)}</li>`).join('')}</ul>

@@ -52,7 +52,7 @@ export default function Report({ report: r, biz }: { report: ReportData; biz: Bi
       {/* 1. The answer */}
       <section className="card answer" aria-labelledby="answer-title">
         <div className="answer-top">
-          <p className="label">Your result</p>
+          <p className="eyebrow">Your result</p>
           <div className="toggles">
             <div className="toggle" role="group" aria-label="Currency">{toggle('cur', 'USD', '$ USD')}{toggle('cur', 'INR', '₹ INR')}</div>
             <div className="toggle" role="group" aria-label="Period">{toggle('per', 'month', 'Monthly')}{toggle('per', 'year', 'Yearly')}</div>
@@ -89,6 +89,7 @@ export default function Report({ report: r, biz }: { report: ReportData; biz: Bi
 
       {/* 2. Where to cut first */}
       <section className="card" aria-labelledby="first-title">
+        <p className="eyebrow">Action plan</p>
         <h2 className="card-title" id="first-title">Where to cut costs <span className="gold">first</span></h2>
         <p className="card-sub">The biggest savings, in order. Start at the top.</p>
         {actions.length ? (
@@ -107,6 +108,7 @@ export default function Report({ report: r, biz }: { report: ReportData; biz: Bi
 
       {/* 3. Category report */}
       <section className="card" aria-labelledby="cat-title">
+        <p className="eyebrow">Details by category</p>
         <h2 className="card-title" id="cat-title">Your report <span className="gold">by category</span></h2>
         <p className="card-sub">We checked {r.cats.length} areas. Open any one to see what is happening, where, how much it costs you and how to fix it.</p>
         <div className="cats">
@@ -142,7 +144,8 @@ export default function Report({ report: r, biz }: { report: ReportData; biz: Bi
       </section>
 
       {/* 4. Where the money goes */}
-      <section className="card" aria-labelledby="money-title">
+      <section className="card warm" aria-labelledby="money-title">
+        <p className="eyebrow">Spend breakdown</p>
         <h2 className="card-title" id="money-title">Where your money <span className="gold">goes</span></h2>
         <p className="card-sub">Your spend by {r.byPartLabel}, most expensive first.</p>
         <MoneyChart data={r.byPart} view={view} />
@@ -151,8 +154,9 @@ export default function Report({ report: r, biz }: { report: ReportData; biz: Bi
       {/* 5. Spend over time */}
       {r.trend && r.byDay.length > 1 && (
         <section className="card" aria-labelledby="trend-title">
+          <p className="eyebrow">Daily spend</p>
           <h2 className="card-title" id="trend-title">Spend over <span className="gold">time</span></h2>
-          <p className="card-sub">Your AI spend for each day in the file. The gold bar is your busiest day.</p>
+          <p className="card-sub">Your AI spend for each day in the file. The orange bar is your busiest day.</p>
           <ul className="trend-facts">
             <li><span>Average per day</span><b>{money(r.trend.perDay, { ...view, per: 'month' })}</b></li>
             <li><span>Busiest day</span><b>{new Date(r.trend.busiestDay + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })} · {money(r.trend.busiestCost, { ...view, per: 'month' })}</b></li>
@@ -169,6 +173,7 @@ export default function Report({ report: r, biz }: { report: ReportData; biz: Bi
 
       {/* 6. Limits */}
       <section className="card soft" aria-labelledby="limits-title">
+        <p className="eyebrow">Notes</p>
         <h2 className="card-title small" id="limits-title">Good to know</h2>
         <ul className="limits">
           {limitNotes(r.notes, r.priceListDate, view).map((n, i) => <li key={i}>{n}</li>)}

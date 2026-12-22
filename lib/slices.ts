@@ -1,8 +1,9 @@
 /* Turns spend-by-part into chart slices. Shared by the page and the PDF. */
 
 // Gold first (costs the most), then ink and greys; neighbours stay easy to tell apart
-export const SLICE_COLORS = ['#eda800', '#141414', '#8a8f98', '#f6d27a', '#4b5058', '#c9ccd3'];
-const OTHER_COLOR = '#e7e8eb';
+// Encircle theme: gold, ink, then the orange → deep red scale from encircle-ai.vercel.app (--s2, --s3, --s5)
+export const SLICE_COLORS = ['#eda800', '#141414', '#f28c1e', '#f6d27a', '#e8521c', '#7e1414'];
+const OTHER_COLOR = '#e7e3da';
 const MAX_SLICES = 5;
 
 const ACRONYMS = new Set(['faq', 'api', 'ai', 'sms', 'seo', 'crm', 'pdf', 'id']);
