@@ -304,7 +304,8 @@ img, svg { display: block; max-width: 100%; }
 
 /* Home (commerce-ready layout) */
 /* Hero headline highlight: the darker gold, so it can be read on white */
-.gold-deep { color: var(--gold-text); }
+/* Large heading words only: a warm gold, 3.5:1 on white (passes for large text, not for small). */
+.gold-deep { color: #b87e00; }
 @media (prefers-reduced-motion: reduce) {
   .card-title .gold, .intro-title .mark { animation: none; background-size: 100% 30%; }
 }
