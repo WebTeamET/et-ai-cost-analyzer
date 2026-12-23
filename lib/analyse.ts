@@ -2,7 +2,7 @@
    Savings are a range (low–high) because each fix depends on things the data can't show.
    The Report holds no raw rows, so it is safe to send to the PDF route. */
 import type { Row } from './parse';
-import { priceById, PRICE_LIST_DATE } from './prices';
+import { priceById, PRICE_LIST_DATE, tokenCost } from './prices';
 
 const SHORT_IN = 1500; // "short question" limits for the model check
 const SHORT_OUT = 400;
@@ -29,6 +29,8 @@ export type Finding = {
   action?: string;
   what: string;
   where: string;
+  /** A customer's own words. Shown on screen only, never sent to the server. */
+  example?: string;
   fix: string;
   note: string;
   benefit?: string;
@@ -66,6 +68,10 @@ export type Report = {
   warnings: string[];
   notes: string[];
   priceListDate: string;
+  /** No usable dates: the whole file is treated as one month */
+  noDates?: boolean;
+  /** Some rows could not be priced, so the figures cover only part of the file */
+  partial?: boolean;
 };
 
 export const BUSINESS: Record<BizType, { label: string; pattern: RegExp; area: string; risk: string; quality: { title: string; answers: string; goal: string; gain: string; source: string; fix: string } }> = {
@@ -119,11 +125,18 @@ function isTotals(rows: Row[]) {
   return median(rows.map((r) => r.count)) > 1 || median(rows.map((r) => r.inTok)) > 100_000;
 }
 
+// Savings are worked out at list price. If these rows actually cost less (discounts, caching),
+// shrink them in the same proportion, so a saving can never be more than was spent.
+function paidShare(rows: Row[]) {
+  const list = sum(rows.map((r) => (r.price ? tokenCost(r.price, r.inTok, r.outTok, r.count) : 0)));
+  return list > 0 ? Math.min(1, sum(rows.map((r) => r.cost)) / list) : 1;
+}
+
 // Savings overlap (a repeated question may also be on the wrong model), so combine instead of adding
 const combine = (monthly: number, parts: number[]) =>
   monthly * (1 - parts.reduce((p, s) => p * (1 - Math.min(s / (monthly || 1), 0.95)), 1));
 
-export function analyse(rows: Row[], bizType: BizType, notes: string[] = []): Report {
+export function analyse(rows: Row[], bizType: BizType, notes: string[] = [], dataWarnings: string[] = [], partial = false): Report {
   const times = rows.map((r) => r.t).filter((t): t is Date => !!t).sort((a, b) => a.getTime() - b.getTime());
   const hasDates = times.length > 1;
   // Days covered: the larger of the time span and the number of calendar days in the file.
@@ -136,7 +149,7 @@ export function analyse(rows: Row[], bizType: BizType, notes: string[] = []): Re
   const requests = sum(rows.map((r) => r.count));
   const detail: Report['detail'] = isTotals(rows) ? 'totals' : 'request';
   const cats: Category[] = [];
-  const warnings: string[] = [];
+  const warnings: string[] = [...dataWarnings];
   const biz = BUSINESS[bizType] ?? BUSINESS.general;
   const hasKey = rows.some((r) => r.key);
   const hasFeature = rows.some((r) => r.feature);
@@ -148,7 +161,8 @@ export function analyse(rows: Row[], bizType: BizType, notes: string[] = []): Re
     warnings.push(`Your file has daily or hourly totals, not one line per AI request. We show what you spend, on which models and how it changes over time. Most money-saving checks need a request log, such as an export from Langfuse, LangSmith, Helicone or your own app logs.`);
   if (hasDates && days < MIN_DAYS)
     warnings.push(`Your file covers only ${days < 1.5 ? 'about 1 day' : `${Math.round(days)} days`}. We scaled it up to a month, so a busy or quiet day can make the numbers too high or too low. For a reliable result, upload at least ${MIN_DAYS} days, ideally 30.`);
-  if (!hasDates) warnings.push('Your file has no dates, so we treated it as one month of usage.');
+  // (not repeated when the file had dates we could not use: that warning already explains it)
+  if (!hasDates && !dataWarnings.some((w) => w.includes('counted as one month'))) warnings.push('Your file has no dates, so we treated it as one month of usage.');
 
   const cat = (id: string, icon: string, title: string, question: string): Category => {
     const c: Category = { id, icon, title, question, status: 'ok', low: 0, high: 0, findings: [] };
@@ -188,7 +202,8 @@ export function analyse(rows: Row[], bizType: BizType, notes: string[] = []): Re
         if (short.length < Math.max(20, list.length * 0.05)) continue;
         const from = list[0].price!;
         const alt = priceById(from.cheaper!)!;
-        const full = sum(short.map((r) => r.cost)) - sum(short.map((r) => (r.inTok * alt.input + r.outTok * alt.output) / 1e6));
+        const atList = sum(short.map((r) => tokenCost(from, r.inTok, r.outTok, r.count)));
+        const full = (atList - sum(short.map((r) => tokenCost(alt, r.inTok, r.outTok, r.count)))) * paidShare(short);
         if (full <= 0) continue;
         c.findings.push({
           ...range(full, RANGE.model),
@@ -219,8 +234,9 @@ export function analyse(rows: Row[], bizType: BizType, notes: string[] = []): Re
           ...range(repeatCost, RANGE.repeat),
           action: 'Save and reuse answers to common questions',
           what: 'Customers ask the same questions often. Each time, your app pays the AI to write the same answer again.',
-          where: `${fmtInt(repeats.length)} requests (${pct(repeats.length / rows.length)}) were exact repeats. The top one, "${truncate(top[0].key, 50)}", was asked ${fmtInt(top.length)} times.${whereIn(repeats)}`,
-          fix: 'Save the answer the first time (a "cache") and show the saved answer for repeat questions, for example for 24 hours.',
+          where: `${fmtInt(repeats.length)} requests (${pct(repeats.length / rows.length)}) were exact repeats. The most repeated one was asked ${fmtInt(top.length)} times.${whereIn(repeats)}`,
+          example: truncate(top[0].key, 50),
+          fix: 'Save the answer the first time and show the saved answer for repeat questions, for example for 24 hours.',
           note: `The range assumes ${share(RANGE.repeat)} of repeats can use a saved answer. Answers that change often, like prices or availability, should not be saved for long.`,
         });
       }
@@ -232,7 +248,7 @@ export function analyse(rows: Row[], bizType: BizType, notes: string[] = []): Re
     const c = cat('size', '📄', 'Sending too much text to the AI', 'Does every request send long instructions or chat history?');
     const big = rows.filter((r) => r.inTok / r.count > BIG_IN && r.price);
     const bigReq = sum(big.map((r) => r.count));
-    const inputCost = sum(big.map((r) => (r.inTok * r.price!.input) / 1e6));
+    const inputCost = sum(big.map((r) => (r.inTok * r.price!.input) / 1e6)) * paidShare(big);
     if (bigReq < requests * 0.1 || inputCost < total * 0.1) done(c, 'Most messages are a sensible size.');
     else {
       const avgIn = sum(big.map((r) => r.inTok)) / bigReq;
@@ -241,8 +257,8 @@ export function analyse(rows: Row[], bizType: BizType, notes: string[] = []): Re
         ...range(inputCost, RANGE.size),
         action: 'Send shorter messages to the AI',
         what: 'Your app sends a lot of text with each question (instructions, data, chat history) but gets a short answer back. You pay for every word sent.',
-        where: `${fmtInt(bigReq)} requests (${pct(bigReq / requests)}) sent long messages, about ${fmtInt(avgIn)} tokens each on average, for answers of about ${fmtInt(avgOut)} tokens.${whereIn(big)}`,
-        fix: 'Turn on "prompt caching" for the fixed instructions, send only the recent part of the chat, and remove data the AI does not need.',
+        where: `${fmtInt(bigReq)} requests (${pct(bigReq / requests)}) sent long messages, about ${fmtInt(avgIn)} tokens (pieces of words) each on average, for answers of about ${fmtInt(avgOut)} tokens.${whereIn(big)}`,
+        fix: 'Ask your developer to turn on "prompt caching" (you pay less for instructions the AI has already seen), send only the recent part of the chat, and remove data the AI does not need.',
         note: `The range assumes these changes cut ${share(RANGE.size)} of what these long messages cost. If you already use prompt caching, expect the lower end.`,
       });
     }
@@ -256,14 +272,14 @@ export function analyse(rows: Row[], bizType: BizType, notes: string[] = []): Re
       const m = median(rows.map((r) => r.outTok).filter((x) => x > 0));
       const limit = Math.max(3 * m, 800);
       const long = rows.filter((r) => r.outTok > limit && r.price);
-      const extra = sum(long.map((r) => ((r.outTok - limit) * r.price!.output) / 1e6));
+      const extra = sum(long.map((r) => ((r.outTok - limit) * r.price!.output) / 1e6)) * paidShare(long);
       if (long.length < 10 || extra * RANGE.length[1] * toMonth < monthly * 0.01) done(c, 'Answer lengths are steady.');
       else
         c.findings.push({
           ...range(extra, RANGE.length),
           action: 'Set a maximum answer length',
           what: 'Some answers are many times longer than normal. Long answers cost more and take longer to appear.',
-          where: `A normal answer is about ${fmtInt(m)} tokens, but ${fmtInt(long.length)} answers were over ${fmtInt(limit)}, the longest ${fmtInt(Math.max(...long.map((r) => r.outTok)))}.${whereIn(long)}`,
+          where: `A normal answer is about ${fmtInt(m)} tokens, but ${fmtInt(long.length)} answers were over ${fmtInt(limit)} tokens, the longest ${fmtInt(long.reduce((max, r) => Math.max(max, r.outTok), 0))}.${whereIn(long)}`,
           fix: `Set a maximum answer length of about ${fmtInt(limit)} tokens and ask the AI for short, clear answers.`,
           note: `The range assumes ${share(RANGE.length)} of the extra length can be cut. Check that long answers are not needed, for example full itineraries.`,
         });
@@ -453,6 +469,8 @@ export function analyse(rows: Row[], bizType: BizType, notes: string[] = []): Re
     warnings,
     notes,
     priceListDate: PRICE_LIST_DATE,
+    noDates: !hasDates,
+    partial,
   };
 }
 

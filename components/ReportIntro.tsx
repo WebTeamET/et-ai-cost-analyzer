@@ -30,7 +30,7 @@ export default function ReportIntro({ report: r, title, subtitle, isSample, bizS
           <p className="intro-sub">{subtitle}</p>
           <ul className="intro-chips">
             <li>{r.requests.toLocaleString('en-US')} requests checked</li>
-            <li>{Math.round(r.days)} days of data</li>
+            <li>{r.noDates ? 'No usable dates' : `${Math.round(r.days)} days of data`}</li>
             <li>{ran} of {r.cats.length} checks run</li>
           </ul>
           <div className="intro-biz">{bizSelect}</div>

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { analyse, topActions } from '@/lib/analyse';
 import { autoMap, cleanRows, missingFields, parseCSV, parseJSON } from '@/lib/parse';
-import { findPrice } from '@/lib/prices';
+import { estimate, ESTIMATE_MODELS } from '@/lib/estimate';
+import { findPrice, priceById } from '@/lib/prices';
 import { makeSampleData } from '@/lib/sample-data';
 import { parsePdfRequest } from '@/lib/pdf/validate';
 
@@ -33,21 +34,27 @@ describe('import', () => {
       { model: 'claude-sonnet', input_tokens: 'n/a', output_tokens: '10' },
       { model: 'mystery-model', input_tokens: '100', output_tokens: '10' },
     ];
-    const { rows, notes } = cleanRows(raw, autoMap(Object.keys(raw[0])));
+    const { rows, notes, warnings } = cleanRows(raw, autoMap(Object.keys(raw[0])));
     expect(rows).toHaveLength(1);
-    expect(notes).toHaveLength(2);
+    expect(notes).toHaveLength(1); // bad row
+    expect(warnings[0]).toMatch(/mystery-model/); // unpriced model, shown at the top
   });
 });
 
 describe('cost formulas', () => {
   it('matches the most specific model name', () => {
     expect(findPrice('gpt-4o-mini-2024-07-18')?.id).toBe('gpt-4o-mini');
-    expect(findPrice('claude-3-5-sonnet-20241022')?.id).toBe('claude-sonnet');
+    expect(findPrice('claude-sonnet-4-5-20250929')?.id).toBe('claude-sonnet-4');
+    expect(findPrice('claude-sonnet-4-20250514')?.id).toBe('claude-sonnet-4');
+    expect(findPrice('claude-sonnet-5-6')?.id).toBe('claude-sonnet');
+    expect(findPrice('claude-opus-4-1-20250805')?.id).toBe('claude-opus-4');
+    expect(findPrice('claude-opus-4-8')?.id).toBe('claude-opus-4.5');
+    expect(findPrice('claude-haiku-4-5-20251001')?.id).toBe('claude-haiku-4');
   });
 
   it('prices tokens per million', () => {
     const raw = [{ model: 'claude-sonnet', input_tokens: 1_000_000, output_tokens: 1_000_000 }];
-    expect(cleanRows(raw, autoMap(Object.keys(raw[0]))).rows[0].cost).toBe(18);
+    expect(cleanRows(raw, autoMap(Object.keys(raw[0]))).rows[0].cost).toBe(12);
   });
 
   it('uses the cost column when the file has one', () => {
@@ -133,5 +140,20 @@ describe('PDF request check', () => {
     expect(parsePdfRequest({ report, view: { cur: 'EUR', per: 'year' } })).toBeNull();
     expect(parsePdfRequest({ report: { ...report, monthly: -5 }, view: { cur: 'USD', per: 'month' } })).toBeNull();
     expect(parsePdfRequest({ report: { ...report, low: report.high + 1 }, view: { cur: 'USD', per: 'month' } })).toBeNull();
+  });
+});
+
+describe('estimate without a file', () => {
+  it('multiplies questions, tokens and price', () => {
+    // 1,000 questions x (1,000 x $2 + 400 x $10) per million = $6
+    expect(estimate('claude-sonnet', 1000, 1000, 400)?.monthly).toBeCloseTo(6);
+  });
+
+  it('shows nothing until a number is typed', () => {
+    expect(estimate('claude-sonnet', 0, 1000, 400)).toBeNull();
+  });
+
+  it('only offers models with a price', () => {
+    for (const id of ESTIMATE_MODELS) expect(priceById(id)).not.toBeNull();
   });
 });

@@ -4,8 +4,10 @@
    The file is read and analysed in the browser. */
 import { useEffect, useRef, useState } from 'react';
 import { analyse, BUSINESS, type BizType, type Report as ReportData } from '@/lib/analyse';
-import { autoMap, cleanRows, FIELDS, MAX_FILE_MB, MAX_ROWS, missingFields, parseFile, type FieldKey, type Mapping, type RawRow } from '@/lib/parse';
+import { autoMap, cleanRows, FIELDS, MAX_FILE_MB, MAX_ROWS, missingFields, parseFile, VisitorError, whyNoReport, type FieldKey, type Mapping, type RawRow } from '@/lib/parse';
 import { makeSampleData } from '@/lib/sample-data';
+import Estimate from './Estimate';
+import EstimateReport, { type EstimateData } from './EstimateReport';
 import FileGuide from './FileGuide';
 import Report from './Report';
 import ReportIntro from './ReportIntro';
@@ -20,6 +22,7 @@ export default function Tool() {
   const [mapping, setMapping] = useState<Mapping>({});
   const [askColumns, setAskColumns] = useState(false);
   const [report, setReport] = useState<ReportData | null>(null);
+  const [estimated, setEstimated] = useState<EstimateData | null>(null);
   const [isSample, setIsSample] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -40,7 +43,8 @@ export default function Tool() {
       const rows = parseFile(file.name, await file.text());
       load(rows.slice(0, MAX_ROWS), rows.length > MAX_ROWS, biz);
     } catch (e) {
-      setError('We could not read this file. ' + (e instanceof Error ? e.message : 'Please check it is a valid CSV or JSON file.'));
+      console.error('Could not read the file', e);
+      setError(`We could not read this file. ${e instanceof VisitorError ? e.message : 'Please check it is a CSV or JSON export, then try again.'}`);
     }
   }
 
@@ -58,11 +62,22 @@ export default function Tool() {
     setError('');
     const missing = missingFields(map);
     if (missing.length) return setError(`Please pick a column for: ${missing.map((f) => FIELDS[f].label).join(', ')}.`);
-    const { rows: clean, notes } = cleanRows(rows, map);
-    if (clean.length < 10) return setError('We found fewer than 10 usable rows. Check your columns, or download the sample file format to compare.');
-    if (cut) notes.push(`Your file was large, so only the first ${MAX_ROWS.toLocaleString('en-US')} rows were checked.`);
-    setAskColumns(false);
-    setReport(analyse(clean, bizType, notes));
+    // Anything unexpected here is technical: log it and show a plain message
+    try {
+      const cleaned = cleanRows(rows, map);
+      const problem = whyNoReport(cleaned, map);
+      if (problem) {
+        setAskColumns(true);
+        return setError(problem);
+      }
+      const { rows: clean, notes, warnings } = cleaned;
+      if (cut) warnings.push(`Your file was large, so only the first ${MAX_ROWS.toLocaleString('en-US')} rows were checked.`);
+      setAskColumns(false);
+      setReport(analyse(clean, bizType, notes, warnings, cleaned.unpriced > 0));
+    } catch (e) {
+      console.error('Could not build the report', e);
+      setError('Something went wrong on our side. Please try again in a few minutes.');
+    }
   }
 
   function trySample() {
@@ -130,6 +145,8 @@ export default function Tool() {
       </>
     );
 
+  if (estimated) return <EstimateReport data={estimated} onBack={() => setEstimated(null)} />;
+
   /* ---------- Home view ---------- */
   return (
     <>
@@ -139,7 +156,7 @@ export default function Tool() {
           <h1 className="h1" id="hero-title">
             Is your AI app <span className="gold-deep">wasting money</span>?
           </h1>
-          <p className="sub">Upload your AI usage file. See what you spend, where money is wasted and how to cut the cost, in one easy-to-read report with clear steps to fix what matters.</p>
+          <p className="sub">Upload your AI usage file. No file? Get a rough estimate below. With a file, see what you spend, where money is wasted and how to cut the cost, in one easy-to-read report with clear steps to fix what matters.</p>
 
           <form
             className={`upload-bar${dragOver ? ' is-over' : ''}`}
@@ -166,6 +183,7 @@ export default function Tool() {
           {askColumns && raw && (
             <div className="mapping">
               <p><b>Match your columns.</b> We filled in what we could. Pick the right column from your file for anything that is empty or wrong. Only the first 3 are needed.</p>
+              {missingFields(mapping).length > 0 && <p>We could not recognise a column for: <b>{missingFields(mapping).map((f) => FIELDS[f].label).join(', ')}</b>.</p>}
               <div className="map-grid">
                 {(Object.keys(FIELDS) as FieldKey[]).map((k) => (
                   <label className="map-row" key={k}>
@@ -182,8 +200,9 @@ export default function Tool() {
           )}
 
           <div id="get-file"><FileGuide /></div>
+          <Estimate onShow={(data) => { setEstimated(data); window.scrollTo({ top: 0 }); }} />
 
-          <p className="small-caps">Takes about a minute · Your file never leaves your browser</p>
+          <p className="small-caps">Your file is checked on your own device · It is never uploaded</p>
           <div className="hero-links">
             <button type="button" onClick={trySample}>See a sample report <span aria-hidden="true">→</span></button>
             <a href="#how">How it works</a>

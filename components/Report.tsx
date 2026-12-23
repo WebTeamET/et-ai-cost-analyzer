@@ -6,6 +6,7 @@ import { BUSINESS, pct, topActions, type BizType, type Report as ReportData, typ
 import { CONTACT_URL, limitNotes, money, moneyRange, reviewOffer, type View } from '@/lib/format';
 import MoneyChart from './MoneyChart';
 import SpendTrend from './SpendTrend';
+import { compactParts } from '@/lib/slices';
 
 export default function Report({ report: r, biz }: { report: ReportData; biz: BizType }) {
   const [view, setView] = useState<View>({ cur: 'USD', per: 'month' });
@@ -30,7 +31,9 @@ export default function Report({ report: r, biz }: { report: ReportData; biz: Bi
       const res = await fetch('/api/report-pdf', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ report: r, view, bizType: biz }),
+        // Customer text ("example") is dropped before anything leaves the browser
+        body: JSON.stringify({ report: { ...r, byPart: compactParts(r.byPart) }, view, bizType: biz }, (key, value) => (key === 'example' ? undefined : value)),
+        signal: AbortSignal.timeout(75_000), // the server gives up at 60 seconds; don't leave the button spinning
       });
       if (!res.ok) throw new Error();
       const url = URL.createObjectURL(await res.blob());
@@ -38,7 +41,8 @@ export default function Report({ report: r, biz }: { report: ReportData; biz: Bi
       a.click();
       URL.revokeObjectURL(url);
       setPdfState('idle');
-    } catch {
+    } catch (e) {
+      console.error('PDF download failed', e);
       setPdfState('error');
     }
   }
@@ -59,7 +63,7 @@ export default function Report({ report: r, biz }: { report: ReportData; biz: Bi
           </div>
         </div>
         <h2 id="answer-title" className="answer-text">
-          Your AI costs about {money(r.monthly, view, true)}.{' '}
+          {r.partial ? 'The AI requests we could price cost about' : 'Your AI costs about'} {money(r.monthly, view, true)}.{' '}
           {r.high > 0 ? (
             <>You could possibly save <span className="save">{moneyRange(r.low, r.high, view, true)}</span> ({pct(lowShare)} – {pct(highShare)}).</>
           ) : (
@@ -75,7 +79,7 @@ export default function Report({ report: r, biz }: { report: ReportData; biz: Bi
           <span><i style={{ background: '#141414' }} />Money you need</span>
           <span><i className="maybe-dot" />Possible saving</span>
           <span><i style={{ background: '#eda800' }} />Likely saving: at least {money(r.low, view)}</span>
-          <span>Based on {Math.round(r.days)} days of data</span>
+          <span>{r.noDates ? 'No usable dates: the file is counted as one month' : `Based on ${Math.round(r.days)} days of data`}</span>
         </div>
         {r.warnings.map((w, i) => <p className="warn-box" key={i}>⚠️ {w}</p>)}
         <div className="answer-actions">
@@ -84,7 +88,7 @@ export default function Report({ report: r, biz }: { report: ReportData; biz: Bi
           </button>
           <a href={CONTACT_URL} className="btn">Talk to an expert</a>
         </div>
-        {pdfState === 'error' && <p className="error-msg" role="alert">We could not make the PDF just now. Please try again in a minute.</p>}
+        {pdfState === 'error' && <p className="error-msg" role="alert">We could not make the PDF just now. Your report on this page is complete; only the PDF is missing. Please try again in a few minutes.</p>}
       </section>
 
       {/* 2. Where to cut first */}
@@ -126,7 +130,7 @@ export default function Report({ report: r, biz }: { report: ReportData; biz: Bi
                   <div key={j}>
                     <div className="qa">
                       <div><h3>What is happening</h3><p>{f.what}</p></div>
-                      <div><h3>Where we found it</h3><p>{f.where}</p></div>
+                      <div><h3>Where we found it</h3><p>{f.where}{f.example && ` Most repeated: "${f.example}"`}</p></div>
                       <div className={f.high ? 'is-money' : ''}>
                         <h3>{f.high ? 'Possible saving' : 'What you gain by fixing it'}</h3>
                         <p>{f.high ? moneyRange(f.low!, f.high, view, true) : f.benefit}</p>

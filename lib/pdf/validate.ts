@@ -3,6 +3,7 @@
 import type { Report, Category, Finding, Status, BizType } from '../analyse';
 import { BUSINESS } from '../analyse';
 import type { View } from '../format';
+import { compactParts } from '../slices';
 
 const STATUSES: Status[] = ['loss', 'warn', 'ok', 'skip'];
 const str = (v: unknown, max = 600) => (typeof v === 'string' ? v.slice(0, max) : undefined);
@@ -55,10 +56,11 @@ export function parsePdfRequest(body: unknown): { report: Report; view: View; bi
   const monthly = numOk(r.monthly), low = numOk(r.low), high = numOk(r.high), days = numOk(r.days);
   if (cats.some((c) => !c) || monthly === undefined || low === undefined || high === undefined || days === undefined || low > high) return null;
 
-  const byPart = r.byPart.slice(0, 8).map((p) => {
+  const parts = r.byPart.map((p) => {
     const o = (p ?? {}) as Record<string, unknown>;
     return { name: str(o.name, 60) ?? '', cost: numOk(o.cost) ?? 0 };
   });
+  const byPart = compactParts(parts);
   const bizType: BizType = (b.bizType as BizType) in BUSINESS ? (b.bizType as BizType) : 'general';
   const biz = BUSINESS[bizType];
 
@@ -67,7 +69,7 @@ export function parsePdfRequest(body: unknown): { report: Report; view: View; bi
       monthly, low, high, days,
       requests: numOk(r.requests) ?? 0,
       detail: r.detail === 'totals' ? 'totals' : 'request',
-      warnings: r.warnings.slice(0, 4).map((w) => str(w, 400) ?? ''),
+      warnings: r.warnings.slice(0, 6).map((w) => str(w, 400) ?? ''),
       byDay: Array.isArray(r.byDay) ? r.byDay.slice(0, 400).map((d) => { const o = (d ?? {}) as Record<string, unknown>; return { day: str(o.day, 10) ?? '', cost: numOk(o.cost) ?? 0 }; }) : [],
       trend: trendOk(r.trend),
       cats: cats as Category[],
@@ -75,6 +77,8 @@ export function parsePdfRequest(body: unknown): { report: Report; view: View; bi
       byPart,
       notes: r.notes.slice(0, 6).map((n) => str(n, 300) ?? ''),
       priceListDate: str(r.priceListDate, 40) ?? '',
+      noDates: r.noDates === true,
+      partial: r.partial === true,
     },
     view: { cur: v.cur as View['cur'], per: v.per as View['per'] },
     bizLabel: biz.label,

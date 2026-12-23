@@ -35,7 +35,7 @@ button, input, select { font: inherit; color: inherit; }
 img, svg { display: block; max-width: 100%; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
-.gold { color: var(--gold); }
+.gold { color: var(--gold-text); }
 /* Report titles: the highlighted words stay dark, with a gold → orange highlighter under them
    (same as .ec-hl on the Website Health Checker report) */
 .card-title .gold { color: inherit; padding: 0 .04em; background: linear-gradient(90deg, rgba(249,178,51,.7), rgba(242,140,30,.7)) no-repeat 0 86% / 0% 30%; animation: hl-draw .9s .3s cubic-bezier(.65,0,.25,1) forwards; }
@@ -303,8 +303,8 @@ img, svg { display: block; max-width: 100%; }
 }
 
 /* Home (commerce-ready layout) */
-/* Hero headline highlight: plain theme gold, same as .ec-gold on the Website Health Checker home */
-.gold-deep { color: var(--gold); }
+/* Hero headline highlight: the darker gold, so it can be read on white */
+.gold-deep { color: var(--gold-text); }
 @media (prefers-reduced-motion: reduce) {
   .card-title .gold, .intro-title .mark { animation: none; background-size: 100% 30%; }
 }
@@ -534,3 +534,15 @@ ol.guide-list li::before { content: counter(step); flex: none; display: grid; pl
 .trend-chart { margin-top: 18px; height: 220px; }
 @media (max-width: 720px) { .trend-facts { grid-template-columns: 1fr; } .trend-chart { height: 180px; } }
 
+
+/* Rough estimate for visitors without a file */
+.estimate-fields { display: grid; gap: 12px; margin-top: 4px; }
+.estimate-fields label { display: grid; gap: 4px; font-weight: 600; font-size: 14px; }
+.estimate-fields input, .estimate-fields select { width: 100%; min-height: 42px; }
+.estimate-fields input { padding: 0 18px; border: 1px solid var(--line); border-radius: 999px; background: #fff; }
+.estimate-result { margin-top: 14px; }
+.estimate-go { margin-top: 16px; }
+.estimate-go[disabled] { cursor: not-allowed; } /* waiting for the number of questions, not loading */
+/* No intro block above the estimate, so it makes its own room below the sticky header */
+.results.estimate { padding-top: 72px; }
+@media print { .results.estimate { padding-top: 0; } }

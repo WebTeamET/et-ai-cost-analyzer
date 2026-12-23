@@ -35,13 +35,14 @@ export async function reportHtml(r: Report, view: View, bizLabel: string, bizTyp
   const highShare = r.monthly ? r.high / r.monthly : 0;
   const actions = topActions(r);
   const { slices } = moneySlices(r.byPart);
+  const costs = r.partial ? 'The AI requests we could price cost about' : 'Your AI costs about';
   const today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>AI Cost Report</title>
 <style>
 ${inter ? `@font-face{font-family:Inter;font-weight:400 800;src:url(data:font/woff2;base64,${inter}) format("woff2");}` : ''}
 *{box-sizing:border-box}body{margin:0;font-family:Inter,Arial,sans-serif;color:#141414;font-size:11pt;line-height:1.5}
-h1,h2,h3,p{margin:0}.gold{color:#c98a00}
+h1,h2,h3,p{margin:0}.gold{color:#8d6500}
 .head{display:flex;justify-content:space-between;align-items:center;padding-bottom:14px;border-bottom:2px solid #eda800}
 .head svg{width:110px;height:auto}.head small{color:#4b5058;text-align:right}
 .label{margin-top:22px;color:#8d6500;font-size:9pt;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
@@ -86,11 +87,11 @@ ul{margin:8px 0 0;padding-left:18px;color:#4b5058;font-size:9.5pt}
 <p class="label">Your result</p>
 <h1 class="answer">${
     r.high > 0
-      ? `Your AI costs about ${esc(money(r.monthly, view, true))}. You could possibly save <span class="save">${esc(moneyRange(r.low, r.high, view, true))}</span> (${pct(lowShare)} – ${pct(highShare)}).`
-      : `Your AI costs about ${esc(money(r.monthly, view, true))}. We did not find clear money waste.`
+      ? `${costs} ${esc(money(r.monthly, view, true))}. You could possibly save <span class="save">${esc(moneyRange(r.low, r.high, view, true))}</span> (${pct(lowShare)} – ${pct(highShare)}).`
+      : `${costs} ${esc(money(r.monthly, view, true))}. We did not find clear money waste.`
   }</h1>
 <div class="split"><div class="need" style="width:${((1 - highShare) * 100).toFixed(1)}%"></div><div class="maybe" style="width:${((highShare - lowShare) * 100).toFixed(1)}%"></div><div class="waste" style="width:${(lowShare * 100).toFixed(1)}%"></div></div>
-<p class="legend">Black: money you need · Light gold: possible saving · Gold: likely saving, at least ${esc(money(r.low, view))} · Based on ${Math.round(r.days)} days of data</p>
+<p class="legend">Black: money you need · Light gold: possible saving · Gold: likely saving, at least ${esc(money(r.low, view))} · ${r.noDates ? 'No usable dates: the file is counted as one month' : `Based on ${Math.round(r.days)} days of data`}</p>
 ${r.warnings.map((w) => `<p class="warn">${esc(w)}</p>`).join('')}
 
 <h2>Where to cut costs <span class="gold">first</span></h2>

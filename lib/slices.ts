@@ -17,6 +17,12 @@ export const humanize = (s: string) => {
   return out[0].toUpperCase() + out.slice(1);
 };
 
+/** At most 8 groups, with the rest summed into the last one, so the PDF adds up to the same total as the screen */
+export function compactParts(data: { name: string; cost: number }[]) {
+  if (data.length <= 8) return data;
+  return [...data.slice(0, 7), { name: 'Other', cost: data.slice(7).reduce((s, d) => s + d.cost, 0) }];
+}
+
 export type Slice = { name: string; label: string; cost: number; pct: number; share: string; color: string };
 
 export function moneySlices(data: { name: string; cost: number }[]) {

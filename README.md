@@ -17,7 +17,7 @@ A free tool for the Encircle website. A business uploads its AI usage file (CSV 
 | App | Next.js 16 (App Router), React 19, TypeScript |
 | Charts | Recharts |
 | Analysis | Our own rules in `lib/analyse.ts` (no AI) |
-| Prices | `lib/prices.ts` (**placeholder prices, confirm before launch**) |
+| Prices | `lib/prices.ts` (checked 23 December 2026; Gemini 2.5 and retired Claude 3 / 3.5 prices still to confirm) |
 | PDF | Playwright (`playwright-core`); `@sparticuz/chromium` on Vercel, installed Chrome locally |
 | Protection | 50 MB upload limit, 500k row cap, PDF route: per-IP rate limit, body size limit, strict input check, no scripts or network in the PDF browser |
 | Tests | Vitest (`tests/`) |
@@ -35,11 +35,11 @@ PDF export locally uses the installed Google Chrome. To use another browser, set
 
 ## Deploy to Vercel
 
-Import the folder as a Next.js project; no environment variables are needed. The PDF route runs on the Node.js runtime with `maxDuration = 60`.
+Import the folder as a Next.js project; set `ALLOW_INDEXING=true` on the live site only, then rebuild. Without it the site asks search engines not to list it. The PDF route runs on the Node.js runtime with `maxDuration = 60`.
 
 ## Before launch
 
-- Confirm every price in `lib/prices.ts` and update `PRICE_LIST_DATE`.
+- Confirm the remaining prices listed at the top of `lib/prices.ts`, then remove "(to confirm)" from `PRICE_LIST_DATE`.
 - Update `USD_TO_INR` in `lib/format.ts`, or switch to a live rate.
 - The PDF rate limit is in memory (per server instance). Move it to Upstash / Vercel KV for stronger protection.
 

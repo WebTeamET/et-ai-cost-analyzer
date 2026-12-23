@@ -36,11 +36,15 @@ export async function POST(req: Request) {
     return Response.json({ error: 'Invalid request.' }, { status: 400 });
   }
   const input = parsePdfRequest(body);
-  if (!input) return Response.json({ error: 'Invalid report.' }, { status: 400 });
+  if (!input) {
+    console.error('PDF report rejected: the request did not pass validation');
+    return Response.json({ error: 'Invalid report.' }, { status: 400 });
+  }
 
-  const html = await reportHtml(input.report, input.view, input.bizLabel, input.bizType);
-  const browser = await launchBrowser();
+  let browser: Awaited<ReturnType<typeof launchBrowser>> | undefined;
   try {
+    const html = await reportHtml(input.report, input.view, input.bizLabel, input.bizType);
+    browser = await launchBrowser();
     // No scripts and no network: the page only shows the HTML we built
     const context = await browser.newContext({ javaScriptEnabled: false });
     await context.route('**/*', (route) => route.abort());
@@ -58,9 +62,11 @@ export async function POST(req: Request) {
         'Cache-Control': 'no-store',
       },
     });
-  } catch {
-    return Response.json({ error: 'Could not create the PDF. Please try again.' }, { status: 500 });
+  } catch (e) {
+    // The technical reason goes to the server log only
+    console.error('PDF report failed', e);
+    return Response.json({ error: 'Something went wrong on our side. Please try again in a few minutes.' }, { status: 500 });
   } finally {
-    await browser.close();
+    await browser?.close();
   }
 }
