@@ -7,6 +7,8 @@ export const metadata: Metadata = {
   title: 'Free AI Cost Check: where your AI app wastes money | Encircle Technologies',
   description:
     'Upload your AI usage file and see, in plain words, where your AI app wastes money and how to cut the cost. Free, and your file never leaves your browser.',
+  // Hidden from search engines unless the live site sets ALLOW_INDEXING=true, so test copies don't show in Google
+  robots: process.env.ALLOW_INDEXING === 'true' ? undefined : { index: false, follow: false },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
